@@ -146,6 +146,17 @@ Object oZoomLiga is a cWebView
             End_Procedure
 
         End_Object 
+        
+         Object oCancelMenuItem is a cWebMenuItem
+            Set psCaption to "Cancelar y Volver"
+            Set psCSSClass to "WebCancelMenuItem"
+        
+            Procedure OnClick
+                Send Request_Clear of oliga_DD
+                Send NavigateClose Self 
+            End_Procedure
+        End_Object
+        
     End_Object 
 
     Procedure SetActionButtons

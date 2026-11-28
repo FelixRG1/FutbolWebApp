@@ -15,13 +15,40 @@ Class cligaDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to True
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to False 
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
+        
         Set Key_Field_State Field liga.ID to True
         Set Field_Option Field liga.Nombre DD_REQUIRED to True
         Set Field_Option Field liga.Pais DD_REQUIRED to True
-        Set Field_Option Field liga.Equipos DD_REQUIRED to True
         Set Field_Option Field liga.EquiposMax DD_REQUIRED to True
-        Set Field_Option Field liga.Nombre DD_NOENTER to True
 
     End_Procedure
+    
+        Procedure Field_Defaults
+            Forward Send Field_Defaults
+            Set Field_Changed_Value Field liga.Equipos to 0
+        End_Procedure
+    
+        Function Validate_Save Returns Boolean
+            Boolean bErr
+            Integer iEquipos iEquiposMax
+            Forward Get Validate_Save to bErr
+            
+            If (not(bErr)) Begin
+                Get Field_Current_Value Field liga.Equipos to iEquipos
+                Get Field_Current_Value Field liga.EquiposMax to iEquiposMax
+                
+                If (iEquiposMax < 1) Begin
+                    Send UserError "El número máximo de equipos debe ser al menos 1." "Dato inválido"
+                    Move True to bErr
+                End
+                Else If (iEquipos > iEquiposMax) Begin
+                    Send UserError ("La liga ya tiene " + String(iEquipos) + " equipos asignados; el máximo no puede ser inferior.") "Límite inválido"
+                    Move True to bErr
+                End
+            End
+            
+            Function_Return bErr
+        End_Function
+    
 
 End_Class
