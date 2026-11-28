@@ -15,7 +15,7 @@ Use cequipoDataDictionary.dd
 Use cjugadorDataDictionary.dd
 
 Object oSelectJugador is a cWebView
-    Set psCaption to "SelectJugador"
+    Set psCaption to "Seleccionar Jugador"
     Set peWebViewStyle to wvsDrilldown
     Set peViewType to vtSelect
     Set piColumnCount to 12
@@ -67,7 +67,7 @@ Object oSelectJugador is a cWebView
             Set piWidth to 500
         End_Object 
         
-        // --- COLUMNA DE BOTÓN CON ICONO CIRCULAR PLANO ---
+  
         Object oDetailButton is a cWebColumnButton
             Set psCaption to "btn"
             Set piWidth to 45
@@ -77,7 +77,7 @@ Object oSelectJugador is a cWebView
 
             WebRegisterPath ntNavigateForward oZoomJugador
 
-            // En DataFlex se usa AddButton para definir el icono vectorial circular
+      
             Procedure OnDefineButtons
                 Send AddButton "btnInfo" "" "WebIcon_Info" "WebBtn_Flat"
             End_Procedure
@@ -128,7 +128,7 @@ Object oSelectJugador is a cWebView
 
         Object oSearch is a cWebMenuItem
             Set psCSSClass to "WebPromptMenuItem"
-            Set psCaption to "Search"
+            Set psCaption to "Buscar"
 
             Procedure OnClick
                 Send Search of oList
@@ -138,7 +138,7 @@ Object oSelectJugador is a cWebView
 
         Object oNewButton is a cWebMenuItem
             Set psCSSClass to "WebClearMenuItem"
-            Set psCaption to "New"
+            Set psCaption to "Nuevo"
 
             WebRegisterPath ntNavigateForward oZoomJugador
 

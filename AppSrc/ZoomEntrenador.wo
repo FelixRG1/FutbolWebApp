@@ -1,7 +1,7 @@
 ﻿// C:\Users\Usuario\Documents\DataFlex Projects\FutbolWebApp\AppSrc\ZoomEntrenador.wo
 // ZoomEntrenador
 //
-
+Use sql.pkg
 Use cWebView.pkg
 Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
@@ -22,10 +22,12 @@ Object oZoomEntrenador is a cWebView
     Set piMaxWidth to 1024
 
     Object oliga_DD is a cligaDataDictionary
+        Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to False
     End_Object 
 
     Object oequipo_DD is a cequipoDataDictionary
-        Set DDO_Server To oliga_DD
+        Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to False
+        Set DDO_Server to oliga_DD
     End_Object 
 
     Object oentrenador_DD is a centrenadorDataDictionary
@@ -56,15 +58,27 @@ Object oZoomEntrenador is a cWebView
             Set psLabel to "Apellido"
         End_Object 
 
-        Object oentrenadorNacionalidad is a cWebForm
+        Object oentrenador_PaisCombo is a cWebCombo
             Entry_Item entrenador.Nacionalidad
-            Set piColumnSpan to 8
-            Set piColumnIndex to 0
+            Set piColumnSpan to 6
+            Set psLabel to "País"
             Set peLabelPosition to lpTop
+            Set pbServerOnChange to True
+            Set pbAddEmptyItem to False 
+        
+            Procedure OnChange String sNewValue String sOldValue
+                WebSet psValue of oentrenador_NacionalidadAuto to sNewValue
+            End_Procedure
+        End_Object
+        
+        Object oentrenador_NacionalidadAuto is a cWebForm
+            Set piColumnSpan to 6
+            Set piColumnIndex to 6
             Set psLabel to "Nacionalidad"
-        End_Object 
+            Set peLabelPosition to lpTop
+            Set pbEnabled to False
+        End_Object
        
-    
          Object oEquipoNombre is a cWebForm
             Entry_Item Equipo.Nombre
             Set piColumnSpan to 12
@@ -79,7 +93,19 @@ Object oZoomEntrenador is a cWebView
                 Send NavigatePath
               End_Procedure
          End_Object
-    End_Object
+         
+          Object oBtnDespedir is a cWebButton
+            Set piColumnSpan to 4
+            Set piColumnIndex to 4
+            Set psCaption to "Despedir"
+            Set pbRender to False
+
+                Procedure OnClick
+                    Send Clear of oequipo_DD
+                End_Procedure
+            End_Object
+            
+          End_Object 
 
     Object oActionGroup is a cWebMenuGroup
 
@@ -98,8 +124,12 @@ Object oZoomEntrenador is a cWebView
             Set psCaption to "Editar"
             Procedure OnClick
                 Send ChangeEditMode True
+                WebSet pbEnabled of oentrenadorNombre to False
+                WebSet pbEnabled of oentrenadorApellido to False
+                WebSet pbEnabled of oEquipoNombre to True
                 Send SetActionButtons
             End_Procedure
+            
 
         End_Object 
 
@@ -123,6 +153,16 @@ Object oZoomEntrenador is a cWebView
             End_Procedure
 
         End_Object 
+        
+         Object oCancelMenuItem is a cWebMenuItem
+            Set psCaption to "Cancelar y Volver"
+            Set psCSSClass to "WebCancelMenuItem"
+        
+            Procedure OnClick
+                Send Request_Clear of oentrenador_DD
+                Send NavigateClose Self 
+            End_Procedure
+        End_Object
     End_Object 
 
     Procedure SetActionButtons
@@ -139,6 +179,7 @@ Object oZoomEntrenador is a cWebView
         WebSet pbRender of oSaveBtn to False
         WebSet pbRender of oCancelChangesBtn to False
         WebSet pbRender of oDeleteBtn to False
+        WebSet pbRender of oBtnDespedir to False
 
         If (NavigateData.bReadOnly) Begin
             WebSet pbRender of oEditBtn to True
@@ -147,6 +188,7 @@ Object oZoomEntrenador is a cWebView
             WebSet pbRender of oSaveBtn to True
             WebSet pbRender of oCancelChangesBtn to True
             WebSet pbRender of oDeleteBtn to bHasRecord
+            WebSet pbRender of oBtnDespedir to (bHasRecord and Equipo.ID <> 0)
         End
     End_Procedure
 
@@ -167,11 +209,24 @@ Object oZoomEntrenador is a cWebView
             WebSet psCaption to ("Entrenador: " + Trim(Entrenador.Nombre))
             Send SetHeaderCaption ("Entrenador: " + Trim(Entrenador.Nombre))
             Send SetBreadCrumbCaption (Trim(Entrenador.Nombre))
+            
+            WebSet pbEnabled of oentrenadorNombre to False
+            WebSet pbEnabled of oentrenadorApellido to False
+            WebSet pbEnabled of oEquipoNombre to False
+            WebSet pbEnabled of oBtnDespedir to (Equipo.ID <> 0)
+            WebSet psValue of oentrenador_NacionalidadAuto to (Trim(entrenador.Nacionalidad))
         End
         Else Begin
             WebSet psCaption to "Nuevo Entrenador"
             Send SetHeaderCaption "Nuevo Entrenador"
             Send SetBreadCrumbCaption "Nuevo"
+
+            WebSet pbEnabled of oEntrenadorNombre to True
+            WebSet pbEnabled of oEntrenadorApellido to True
+            WebSet pbEnabled of oEquipoNombre to True
+            WebSet pbEnabled of oBtnDespedir to False
+            WebSet psValue of oentrenador_NacionalidadAuto to ""
+            
         End
     
         Send SetActionButtons
