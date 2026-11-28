@@ -98,29 +98,14 @@ Object oZoomEntrenador is a cWebView
             Set piColumnSpan to 4
             Set piColumnIndex to 4
             Set psCaption to "Despedir"
+            Set pbRender to False
 
-            Procedure OnClick
-                Handle hoSQLMngr hdbc hstmt
-                Integer iEntrenadorID iRet
-            
-                Get Field_Current_Value of oentrenador_DD Field entrenador.ID to iEntrenadorID
-                If (iEntrenadorID > 0) Begin
-                    Get Create (RefClass(cSQLHandleManager)) to hoSQLMngr
-                    Get SQLFileConnect of hoSQLMngr entrenador.File_Number to hdbc
-                    Get SQLOpen of hdbc to hstmt
-                    Send SQLExecDirect of hstmt ("UPDATE entrenador SET EquipoID = NULL WHERE ID = " + String(iEntrenadorID))
-                    Send SQLClose of hstmt
-                    Send SQLDisconnect of hdbc
-                    Send Destroy of hoSQLMngr
-            
+                Procedure OnClick
                     Send Clear of oequipo_DD
-                    Send FindByRowId of oentrenador_DD entrenador.File_Number (GetRowId(entrenador.File_Number))
-                    Send NavigateClose Self
-                End
-             End_Procedure
+                End_Procedure
+            End_Object
+            
           End_Object 
-         
-    End_Object
 
     Object oActionGroup is a cWebMenuGroup
 
@@ -139,13 +124,12 @@ Object oZoomEntrenador is a cWebView
             Set psCaption to "Editar"
             Procedure OnClick
                 Send ChangeEditMode True
-                Send ChangeEditMode True
                 WebSet pbEnabled of oentrenadorNombre to False
                 WebSet pbEnabled of oentrenadorApellido to False
                 WebSet pbEnabled of oEquipoNombre to True
                 Send SetActionButtons
-                Send SetActionButtons
             End_Procedure
+            
 
         End_Object 
 
@@ -169,6 +153,16 @@ Object oZoomEntrenador is a cWebView
             End_Procedure
 
         End_Object 
+        
+         Object oCancelMenuItem is a cWebMenuItem
+            Set psCaption to "Cancelar y Volver"
+            Set psCSSClass to "WebCancelMenuItem"
+        
+            Procedure OnClick
+                Send Request_Clear of oentrenador_DD
+                Send NavigateClose Self 
+            End_Procedure
+        End_Object
     End_Object 
 
     Procedure SetActionButtons
@@ -185,6 +179,7 @@ Object oZoomEntrenador is a cWebView
         WebSet pbRender of oSaveBtn to False
         WebSet pbRender of oCancelChangesBtn to False
         WebSet pbRender of oDeleteBtn to False
+        WebSet pbRender of oBtnDespedir to False
 
         If (NavigateData.bReadOnly) Begin
             WebSet pbRender of oEditBtn to True
@@ -193,6 +188,7 @@ Object oZoomEntrenador is a cWebView
             WebSet pbRender of oSaveBtn to True
             WebSet pbRender of oCancelChangesBtn to True
             WebSet pbRender of oDeleteBtn to bHasRecord
+            WebSet pbRender of oBtnDespedir to (bHasRecord and Equipo.ID <> 0)
         End
     End_Procedure
 

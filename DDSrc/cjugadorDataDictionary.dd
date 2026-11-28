@@ -16,7 +16,6 @@ Class cjugadorDataDictionary is a DataDictionary
         Set Main_File to jugador.File_Number
 
         Set Add_Server_File to equipo.File_Number
-
         Set Add_Client_File to jugadorposicion.File_Number
 
         Set Foreign_Field_Option DD_KEYFIELD DD_NOPUT to False 
@@ -27,8 +26,7 @@ Class cjugadorDataDictionary is a DataDictionary
         Set Key_Field_State Field jugador.ID to True
         Set Field_Option Field jugador.Nombre DD_REQUIRED to True
         Set Field_Option Field jugador.Apellido DD_REQUIRED to True
-        Set Field_Option Field jugador.Nombre DD_NOENTER to True
-        Set Field_Option Field jugador.Apellido DD_NOENTER to True
+
         Set Field_Value_Table Field jugador.Nacionalidad to oJugadorNacionalidad_VT
         
 

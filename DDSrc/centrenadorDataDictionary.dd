@@ -1,6 +1,9 @@
 ﻿Use DataDict.pkg
+Use cli.pkg
+
 Open entrenador
 Open equipo
+Open CodeMast 
 
 Object oNacionalidad_VT is a CodeValidationTable
     Set Type_Value to "NACIONALIDAD"
@@ -18,6 +21,7 @@ Class centrenadorDataDictionary is a DataDictionary
         Set Foreign_Field_Option DD_KEYFIELD DD_FINDREQ to False 
         Set Foreign_Field_Option DD_INDEXFIELD DD_NOPUT to False 
         Set Foreign_Field_Option DD_DEFAULT DD_DISPLAYONLY to True
+        
         Set Key_Field_State Field entrenador.ID to True
         Set Field_Option Field entrenador.Nombre DD_REQUIRED to True
         Set Field_Option Field entrenador.Apellido DD_REQUIRED to True
@@ -28,13 +32,54 @@ Class centrenadorDataDictionary is a DataDictionary
 
     End_Procedure
     
-        Procedure Null_Parent Integer iFile
-            Forward Send Null_Parent iFile
-            If (iFile = equipo.File_Number) Begin
-                Set_Attribute DF_FIELD_NULL_ALLOWED of entrenador.File_Number 5 to True
-                Set_Field_Value entrenador.File_Number 5 to ""
+        Procedure Attach_Main_File
+            Forward Send Attach_Main_File
+            If (entrenador.EquipoID = 0) Begin
+                Set_Attribute DF_FIELD_IS_NULL of entrenador.File_Number (RefTable(entrenador.EquipoID)) to True
             End
         End_Procedure
+        
+        Function Validate_Save Returns Boolean
+                Boolean bErr bOcupado
+                Integer iEquipoID iEntrenadorID
+                String sNombreActual
+                RowID riActual
+                
+                Forward Get Validate_Save to bErr
+                
+                If (not(bErr)) Begin
+                    // Leemos el ID del entrenador actual y el ID del equipo seleccionado en el DDO padre (equipo)
+                    Get Field_Current_Value Field entrenador.ID to iEntrenadorID
+                    Move equipo.ID to iEquipoID
+                    
+                    If (iEquipoID <> 0) Begin
+                        Move (GetRowId(entrenador.File_Number)) to riActual
+                        Move False to bOcupado
+                        
+                        // Buscamos en Index.3 usando GE por si el índice incluye segmentos adicionales
+                        Clear entrenador
+                        Move iEquipoID to entrenador.EquipoID
+                        Find GE entrenador by Index.3
+                        
+                        If (Found and entrenador.EquipoID = iEquipoID and entrenador.ID <> iEntrenadorID) Begin
+                            Move True to bOcupado
+                            Move (Trim(entrenador.Nombre) + " " + Trim(entrenador.Apellido)) to sNombreActual
+                        End
+                        
+                        // Restauramos el registro original en el buffer
+                        If (not(IsNullRowId(riActual))) Begin
+                            Move (FindByRowId(entrenador.File_Number, riActual)) to Found
+                        End
+                        
+                        If (bOcupado) Begin
+                            Send UserError ("Este equipo ya tiene entrenador (" + sNombreActual + ").") "Equipo ocupado"
+                            Move True to bErr
+                        End
+                    End
+                End
+                
+                Function_Return bErr
+            End_Function
 
 
 End_Class
