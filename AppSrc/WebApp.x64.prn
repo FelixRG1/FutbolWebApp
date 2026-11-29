@@ -1,5 +1,5 @@
 Compiling Program: C:\Users\Usuario\Documents\DataFlex Projects\FutbolWebApp\AppSrc\WebApp.src
-Memory Available: 41038458880
+Memory Available: 40324947968
 1>Use AllWebAppClasses.pkg
 Using pre-compiled package ALLWEBAPPCLASSES.PKG
 Including file: AllWebAppClasses.x64.pkd    (C:\Program Files\DataFlex 25.0\Pkg\AllWebAppClasses.x64.pkd)
@@ -3460,6 +3460,7 @@ Including file: SelectJugadorPosicion.wo    (C:\Users\Usuario\Documents\DataFlex
 39077>>>>>Use cWebMenuItem.pkg
 39077>>>>>Use cWebColumn.pkg
 39077>>>>>Use cWebButton.pkg
+39077>>>>>Use cWebDragDropHelper.pkg
 39077>>>>>
 39077>>>>>Use cligaDataDictionary.dd
 39077>>>>>Use cequipoDataDictionary.dd
@@ -3501,567 +3502,622 @@ Including file: SelectJugadorPosicion.wo    (C:\Users\Usuario\Documents\DataFlex
 39107>>>>>    Set Main_DD to ojugadorposicion_DD
 39108>>>>>    Set Server  to ojugadorposicion_DD
 39109>>>>>
-39109>>>>>    // 1. Lista izquierda: Todas las posiciones (Cols 0-4)
-39109>>>>>    Object oTodasPosicionesList is a cWebList
-39111>>>>>        Set Server to oposicionLibre_DD
-39112>>>>>        Set piColumnSpan to 5
-39113>>>>>        Set piColumnIndex to 0
-39114>>>>>        Set pbFillHeight to True
-39115>>>>>        Set piMinHeight to 250
-39116>>>>>        Set pbServerOnRowClick to True 
-39117>>>>>
-39117>>>>>        Object oTodasNombreCol is a cWebColumn
-39119>>>>>            Entry_Item posicion.Nombre
-39120>>>>>            Set psCaption to "Posiciones Disponibles"
-39121>>>>>            Set piWidth to 100
-39122>>>>>        End_Object
-39123>>>>>    End_Object
-39124>>>>>
-39124>>>>>    // 2. Contenedor central para los dos botones (Cols 5-6)
-39124>>>>>    Object oBotonesGrp is a cWebGroup
-39126>>>>>        Set piColumnSpan to 2
-39127>>>>>        Set piColumnIndex to 5
-39128>>>>>        Set piColumnCount to 1
-39129>>>>>        Set pbShowBorder to False
-39130>>>>>        Set pbShowCaption to False
-39131>>>>>
-39131>>>>>        Object oBtnAnadir is a cWebButton
-39133>>>>>            Set piColumnSpan to 1
-39134>>>>>            Set psCaption to "Añadir ->"
-39135>>>>>
-39135>>>>>            Procedure OnClick
-39138>>>>>                Integer iJugadorID iPosicionID
-39138>>>>>                Boolean bHasJugador bHasPosicion
-39138>>>>>
-39138>>>>>                Get HasRecord of ojugador_DD to bHasJugador
-39139>>>>>                Get HasRecord of oposicionLibre_DD to bHasPosicion
-39140>>>>>
-39140>>>>>                If (bHasJugador and bHasPosicion) Begin
-39142>>>>>                    Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
-39143>>>>>                    Get Field_Current_Value of oposicionLibre_DD Field posicion.ID to iPosicionID
-39144>>>>>
-39144>>>>>                    Clear jugadorposicion
-39145>>>>>                    Move iJugadorID to jugadorposicion.JugadorID
-39146>>>>>                    Move iPosicionID to jugadorposicion.PosicionID
-39147>>>>>                    Find Eq jugadorposicion by Index.2
-39148>>>>>>
-39148>>>>>
-39148>>>>>                    If (not(Found)) Begin
-39150>>>>>                        Send Clear of ojugadorposicion_DD
-39151>>>>>                        
-39151>>>>>                        Clear posicion 
-39152>>>>>                        Move iPosicionID to posicion.ID
-39153>>>>>                        Send Request_Find of oposicion_DD EQ posicion.File_Number 1
-39154>>>>>                        
-39154>>>>>                        Send Request_Save of ojugadorposicion_DD
-39155>>>>>                        Send FindFromTop of oList 
-39156>>>>>                    End
-39156>>>>>>
-39156>>>>>                    Else Begin
-39157>>>>>                        Send ShowInfoBox "El jugador ya tiene asignada esa posición." "Aviso"
-39158>>>>>                    End
-39158>>>>>>
-39158>>>>>                End
-39158>>>>>>
-39158>>>>>            End_Procedure
-39159>>>>>        End_Object
-39160>>>>>
-39160>>>>>        Object oBtnQuitar is a cWebButton
-39162>>>>>            Set piColumnSpan to 1
-39163>>>>>            Set psCaption to "<- Quitar"
+39109>>>>>    // Métodos reutilizables para Añadir y Quitar
+39109>>>>>    Procedure AnadirPosicionActual
+39112>>>>>        Integer iJugadorID iPosicionID
+39112>>>>>        Boolean bHasJugador bHasPosicion
+39112>>>>>
+39112>>>>>        Get HasRecord of ojugador_DD to bHasJugador
+39113>>>>>        Get HasRecord of oposicionLibre_DD to bHasPosicion
+39114>>>>>
+39114>>>>>        If (bHasJugador and bHasPosicion) Begin
+39116>>>>>            Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugadorID
+39117>>>>>            Get Field_Current_Value of oposicionLibre_DD Field posicion.ID to iPosicionID
+39118>>>>>
+39118>>>>>            Clear jugadorposicion
+39119>>>>>            Move iJugadorID to jugadorposicion.JugadorID
+39120>>>>>            Move iPosicionID to jugadorposicion.PosicionID
+39121>>>>>            Find Eq jugadorposicion by Index.2
+39122>>>>>>
+39122>>>>>
+39122>>>>>            If (not(Found)) Begin
+39124>>>>>                Send Clear of ojugadorposicion_DD
+39125>>>>>                
+39125>>>>>                Clear posicion 
+39126>>>>>                Move iPosicionID to posicion.ID
+39127>>>>>                Send Request_Find of oposicion_DD EQ posicion.File_Number 1
+39128>>>>>                
+39128>>>>>                Send Request_Save of ojugadorposicion_DD
+39129>>>>>                Send FindFromTop of oList 
+39130>>>>>            End
+39130>>>>>>
+39130>>>>>            Else Begin
+39131>>>>>                Send ShowInfoBox "El jugador ya tiene asignada esa posición." "Aviso"
+39132>>>>>            End
+39132>>>>>>
+39132>>>>>        End
+39132>>>>>>
+39132>>>>>    End_Procedure
+39133>>>>>
+39133>>>>>    Procedure QuitarPosicionActual
+39136>>>>>        Boolean bHasRelacion
+39136>>>>>        Get HasRecord of ojugadorposicion_DD to bHasRelacion
+39137>>>>>        If (bHasRelacion) Begin
+39139>>>>>            Send Request_Delete of ojugadorposicion_DD
+39140>>>>>            Send FindFromTop of oList 
+39141>>>>>        End
+39141>>>>>>
+39141>>>>>    End_Procedure
+39142>>>>>
+39142>>>>>    // 1. Lista izquierda: Todas las posiciones (Cols 0-4)
+39142>>>>>    Object oTodasPosicionesList is a cWebList
+39144>>>>>        Set Server to oposicionLibre_DD
+39145>>>>>        Set piColumnSpan to 5
+39146>>>>>        Set piColumnIndex to 0
+39147>>>>>        Set pbFillHeight to True
+39148>>>>>        Set piMinHeight to 250
+39149>>>>>        Set pbServerOnRowClick to True 
+39150>>>>>
+39150>>>>>        Object oTodasNombreCol is a cWebColumn
+39152>>>>>            Entry_Item posicion.Nombre
+39153>>>>>            Set psCaption to "Posiciones Disponibles"
+39154>>>>>            Set piWidth to 100
+39155>>>>>        End_Object
+39156>>>>>    End_Object
+39157>>>>>
+39157>>>>>    // 2. Contenedor central para los dos botones (Cols 5-6)
+39157>>>>>    Object oBotonesGrp is a cWebGroup
+39159>>>>>        Set piColumnSpan to 2
+39160>>>>>        Set piColumnIndex to 5
+39161>>>>>        Set piColumnCount to 1
+39162>>>>>        Set pbShowBorder to False
+39163>>>>>        Set pbShowCaption to False
 39164>>>>>
-39164>>>>>            Procedure OnClick
-39167>>>>>                Boolean bHasRelacion
-39167>>>>>                Get HasRecord of ojugadorposicion_DD to bHasRelacion
-39168>>>>>                If (bHasRelacion) Begin
-39170>>>>>                    Send Request_Delete of ojugadorposicion_DD
-39171>>>>>                    Send FindFromTop of oList 
-39172>>>>>                End
-39172>>>>>>
+39164>>>>>        Object oBtnAnadir is a cWebButton
+39166>>>>>            Set piColumnSpan to 1
+39167>>>>>            Set psCaption to "Añadir ->"
+39168>>>>>
+39168>>>>>            Procedure OnClick
+39171>>>>>                Send AnadirPosicionActual
 39172>>>>>            End_Procedure
 39173>>>>>        End_Object
-39174>>>>>    End_Object
-39175>>>>>
-39175>>>>>    // 3. Lista derecha: Posiciones asignadas al jugador (Cols 7-11)
-39175>>>>>    Object oList is a cWebList
-39177>>>>>        Set Server to ojugadorposicion_DD
-39178>>>>>        Set piColumnSpan to 5
-39179>>>>>        Set piColumnIndex to 7
-39180>>>>>        Set pbFillHeight to True
-39181>>>>>        Set piMinHeight to 250
-39182>>>>>
-39182>>>>>        Object oposicionNombre is a cWebColumn
-39184>>>>>            Entry_Item posicion.Nombre
-39185>>>>>            Set psCaption to "Posiciones del Jugador"
-39186>>>>>            Set piWidth to 100
-39187>>>>>        End_Object 
-39188>>>>>    End_Object 
-39189>>>>>
-39189>>>>>    // Cargar las posiciones disponibles al entrar en la vista
-39189>>>>>    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
-39192>>>>>        Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
-39194>>>>>        Send FindFromTop of oTodasPosicionesList
-39195>>>>>    End_Procedure
-39196>>>>>    
-39196>>>>>
-39196>>>>>End_Object
-39197>>>
-39197>>>Object oZoomJugador is a cWebView
-39199>>>    Set piColumnCount to 12
-39200>>>    Set psCaption to "ZoomJugador"
-39201>>>    Set peWebViewStyle to wvsDrilldown
-39202>>>    Set peViewType to vtZoom
-39203>>>    Set pbShowCaption to False
-39204>>>    Set Verify_Save_Msg to 0
-39205>>>    Set piMaxWidth to 1024
-39206>>>
-39206>>>    Object oliga_DD is a cligaDataDictionary
-39208>>>    End_Object 
-39209>>>
-39209>>>    Object oequipo_DD is a cequipoDataDictionary
-39211>>>        Set DDO_Server To oliga_DD
-39212>>>    End_Object 
-39213>>>
-39213>>>    Object ojugador_DD is a cjugadorDataDictionary
-39215>>>        Set DDO_Server To oequipo_DD
-39216>>>    End_Object 
-39217>>>    
-39217>>>    Object oposicion_DD is a cposicionDataDictionary
-39219>>>    End_Object
-39220>>>
-39220>>>    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
-39222>>>        Set DDO_Server to ojugador_DD
-39223>>>        Set DDO_Server to oposicion_DD
-39224>>>    End_Object
-39225>>>    
-39225>>>    Procedure OnPostFind Integer eMessage Boolean bFound
-39228>>>        String sNacionalidad
-39228>>>        Forward Send OnPostFind eMessage bFound
-39230>>>        If (bFound) Begin
-39232>>>            Get Field_Current_Value Field jugador.Nacionalidad to sNacionalidad
-39233>>>            WebSet psValue of (ojugador_NacionalidadAuto(Self)) to sNacionalidad
-39234>>>        End
-39234>>>>
-39234>>>        Else Begin
-39235>>>            WebSet psValue of (ojugador_NacionalidadAuto(Self)) to ""
-39236>>>        End
-39236>>>>
-39236>>>    End_Procedure
-39237>>>
-39237>>>    Set Main_DD To ojugador_DD
-39238>>>    Set Server  To ojugador_DD
-39239>>>
-39239>>>
-39239>>>    Object oWebMainPanel is a cWebPanel
-39241>>>        Set piColumnCount to 12
-39242>>>        WebSetResponsive piColumnCount rmMobile to 4
-39243>>>
-39243>>>            Object oGrpDatosPersonales is a cWebGroup
-39245>>>                 Set psCaption to "Datos Personales"
-39246>>>                 Set piColumnCount to 12
-39247>>>                 Set piColumnSpan to 12
-39248>>>                 Set piColumnIndex to 0
-39249>>>
-39249>>>            Object oJugadorNombre is a cWebForm
-39251>>>                Entry_Item Jugador.Nombre
-39252>>>                Set piColumnSpan to 6
-39253>>>                Set piColumnIndex to 0
-39254>>>                Set peLabelPosition to lpTop
-39255>>>                Set psLabel to "Nombre"
-39256>>>            End_Object
-39257>>>
-39257>>>            Object oJugadorApellido is a cWebForm
-39259>>>                Entry_Item Jugador.Apellido
-39260>>>                Set piColumnSpan to 6
-39261>>>                Set piColumnIndex to 6
-39262>>>                Set peLabelPosition to lpTop
-39263>>>                Set psLabel to "Apellido"
-39264>>>            End_Object
-39265>>>
-39265>>>            Object ojugador_PaisCombo is a cWebCombo
-39267>>>                Entry_Item jugador.Nacionalidad
-39268>>>                Set piColumnSpan to 6
-39269>>>                Set psLabel to "País"
-39270>>>                Set peLabelPosition to lpTop
-39271>>>                Set pbServerOnChange to True
-39272>>>                Set pbAddEmptyItem to False 
-39273>>>            
-39273>>>                Procedure OnChange String sNewValue String sOldValue
-39276>>>                   WebSet psValue of ojugador_NacionalidadAuto to sNewValue
-39277>>>                End_Procedure
-39278>>>            End_Object
-39279>>>            
-39279>>>            Object ojugador_NacionalidadAuto is a cWebForm
-39281>>>                Set piColumnSpan to 6
-39282>>>                Set piColumnIndex to 6
-39283>>>                Set psLabel to "Nacionalidad"
-39284>>>                Set peLabelPosition to lpTop
-39285>>>                Set pbEnabled to False
-39286>>>            End_Object
-39287>>>         
-39287>>>        End_Object
+39174>>>>>
+39174>>>>>        Object oBtnQuitar is a cWebButton
+39176>>>>>            Set piColumnSpan to 1
+39177>>>>>            Set psCaption to "<- Quitar"
+39178>>>>>
+39178>>>>>            Procedure OnClick
+39181>>>>>                Send QuitarPosicionActual
+39182>>>>>            End_Procedure
+39183>>>>>        End_Object
+39184>>>>>    End_Object
+39185>>>>>
+39185>>>>>    // 3. Lista derecha: Posiciones asignadas al jugador (Cols 7-11)
+39185>>>>>    Object oList is a cWebList
+39187>>>>>        Set Server to ojugadorposicion_DD
+39188>>>>>        Set piColumnSpan to 5
+39189>>>>>        Set piColumnIndex to 7
+39190>>>>>        Set pbFillHeight to True
+39191>>>>>        Set piMinHeight to 250
+39192>>>>>
+39192>>>>>        Object oposicionNombre is a cWebColumn
+39194>>>>>            Entry_Item posicion.Nombre
+39195>>>>>            Set psCaption to "Posiciones del Jugador"
+39196>>>>>            Set piWidth to 100
+39197>>>>>        End_Object 
+39198>>>>>    End_Object 
+39199>>>>>
+39199>>>>>    // 4. Ayudante de Drag & Drop entre ambas listas
+39199>>>>>    Object oDragDropHelper is a cWebDragDropHelper
+39201>>>>>        Send RegisterDragSource oTodasPosicionesList C_WebDragListRow
+39202>>>>>        Send RegisterDropTarget oTodasPosicionesList C_WebDropOnControl
+39203>>>>>
+39203>>>>>        Send RegisterDragSource oList C_WebDragListRow
+39204>>>>>        Send RegisterDropTarget oList C_WebDropOnControl
+39205>>>>>
+39205>>>>>        Procedure OnDrop Handle hoDragSource Handle hoDropTarget WebDropPosition eDropPosition
+39208>>>>>            Handle hoJsonDragData hoData
+39208>>>>>            String sRowId
+39208>>>>>            RowID riRecord
+39208>>>>>
+39208>>>>>            If (hoDragSource = hoDropTarget) Procedure_Return
+39211>>>>>
+39211>>>>>            // Obtener el JSON de arrastre de la lista origen y extraer sRowId
+39211>>>>>            Get phoJsonDragData of hoDragSource to hoJsonDragData
+39212>>>>>            If (hoJsonDragData <> C_WebUnresolvedObject) Begin
+39214>>>>>                Get Member of hoJsonDragData "data" to hoData
+39215>>>>>                If (hoData <> C_WebUnresolvedObject) Begin
+39217>>>>>                    Get MemberValue of hoData "sRowId" to sRowId
+39218>>>>>                    Send Destroy of hoData
+39219>>>>>                End
+39219>>>>>>
+39219>>>>>            End
+39219>>>>>>
+39219>>>>>
+39219>>>>>            If (sRowId = "") Procedure_Return
+39222>>>>>
+39222>>>>>            // De Izquierda a Derecha -> Añadir
+39222>>>>>            If (hoDragSource = (oTodasPosicionesList(Self)) and hoDropTarget = (oList(Self))) Begin
+39224>>>>>                Move (DeserializeRowId(sRowId)) to riRecord
+39225>>>>>                Send FindByRowId of oposicionLibre_DD posicion.File_Number riRecord
+39226>>>>>                If (Found) Send AnadirPosicionActual
+39229>>>>>            End
+39229>>>>>>
+39229>>>>>
+39229>>>>>            // De Derecha a Izquierda -> Quitar
+39229>>>>>            If (hoDragSource = (oList(Self)) and hoDropTarget = (oTodasPosicionesList(Self))) Begin
+39231>>>>>                Move (DeserializeRowId(sRowId)) to riRecord
+39232>>>>>                Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riRecord
+39233>>>>>                If (Found) Send QuitarPosicionActual
+39236>>>>>            End
+39236>>>>>>
+39236>>>>>        End_Procedure
+39237>>>>>    End_Object
+39238>>>>>
+39238>>>>>    // Cargar las posiciones disponibles al entrar en la vista
+39238>>>>>    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+39241>>>>>        Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
+39243>>>>>        Send FindFromTop of oTodasPosicionesList
+39244>>>>>    End_Procedure
+39245>>>>>
+39245>>>>>End_Object
+39246>>>
+39246>>>Object oZoomJugador is a cWebView
+39248>>>    Set piColumnCount to 12
+39249>>>    Set psCaption to "ZoomJugador"
+39250>>>    Set peWebViewStyle to wvsDrilldown
+39251>>>    Set peViewType to vtZoom
+39252>>>    Set pbShowCaption to False
+39253>>>    Set Verify_Save_Msg to 0
+39254>>>    Set piMaxWidth to 1024
+39255>>>
+39255>>>    Object oliga_DD is a cligaDataDictionary
+39257>>>    End_Object 
+39258>>>
+39258>>>    Object oequipo_DD is a cequipoDataDictionary
+39260>>>        Set DDO_Server To oliga_DD
+39261>>>    End_Object 
+39262>>>
+39262>>>    Object ojugador_DD is a cjugadorDataDictionary
+39264>>>        Set DDO_Server To oequipo_DD
+39265>>>    End_Object 
+39266>>>    
+39266>>>    Object oposicion_DD is a cposicionDataDictionary
+39268>>>    End_Object
+39269>>>
+39269>>>    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+39271>>>        Set DDO_Server to ojugador_DD
+39272>>>        Set DDO_Server to oposicion_DD
+39273>>>    End_Object
+39274>>>    
+39274>>>    Procedure OnPostFind Integer eMessage Boolean bFound
+39277>>>        String sNacionalidad
+39277>>>        Forward Send OnPostFind eMessage bFound
+39279>>>        If (bFound) Begin
+39281>>>            Get Field_Current_Value Field jugador.Nacionalidad to sNacionalidad
+39282>>>            WebSet psValue of (ojugador_NacionalidadAuto(Self)) to sNacionalidad
+39283>>>        End
+39283>>>>
+39283>>>        Else Begin
+39284>>>            WebSet psValue of (ojugador_NacionalidadAuto(Self)) to ""
+39285>>>        End
+39285>>>>
+39285>>>    End_Procedure
+39286>>>
+39286>>>    Set Main_DD To ojugador_DD
+39287>>>    Set Server  To ojugador_DD
 39288>>>
-39288>>>        Object oGrpDeporte is a cWebGroup
-39290>>>            Set psCaption to "Vinculación Deportiva"
-39291>>>            Set piColumnCount to 12
-39292>>>            Set piColumnSpan to 12
-39293>>>            Set piColumnIndex to 0
-39294>>>
-39294>>>            Object oEquipoNombre is a cWebForm
-39296>>>                Entry_Item Equipo.Nombre
-39297>>>                Set piColumnSpan to 12
-39298>>>                Set piColumnIndex to 0
-39299>>>                Set peLabelPosition to lpTop
-39300>>>                Set psLabel to "Equipo Actual"
-39301>>>                Set pbPromptButton to True
-39302>>>
-39302>>>            WebRegisterPath ntNavigateForward oSelectEquipo
-39308>>>
-39308>>>        Procedure OnPrompt
-39311>>>            Send NavigatePath
-39312>>>        End_Procedure
-39313>>>        
+39288>>>
+39288>>>    Object oWebMainPanel is a cWebPanel
+39290>>>        Set piColumnCount to 12
+39291>>>        WebSetResponsive piColumnCount rmMobile to 4
+39292>>>
+39292>>>            Object oGrpDatosPersonales is a cWebGroup
+39294>>>                 Set psCaption to "Datos Personales"
+39295>>>                 Set piColumnCount to 12
+39296>>>                 Set piColumnSpan to 12
+39297>>>                 Set piColumnIndex to 0
+39298>>>
+39298>>>            Object oJugadorNombre is a cWebForm
+39300>>>                Entry_Item Jugador.Nombre
+39301>>>                Set piColumnSpan to 6
+39302>>>                Set piColumnIndex to 0
+39303>>>                Set peLabelPosition to lpTop
+39304>>>                Set psLabel to "Nombre"
+39305>>>            End_Object
+39306>>>
+39306>>>            Object oJugadorApellido is a cWebForm
+39308>>>                Entry_Item Jugador.Apellido
+39309>>>                Set piColumnSpan to 6
+39310>>>                Set piColumnIndex to 6
+39311>>>                Set peLabelPosition to lpTop
+39312>>>                Set psLabel to "Apellido"
 39313>>>            End_Object
-39314>>>            
-39314>>>        Object oBtnEditarPosiciones is a cWebButton
-39316>>>                Set piColumnSpan to 12
-39317>>>                Set piColumnIndex to 0
-39318>>>                Set psCaption to "Editar Posiciones"
-39319>>>                WebRegisterPath ntNavigateForward oSelectJugadorPosicion
-39325>>>                
-39325>>>                Procedure OnClick
-39328>>>                    Send NavigatePath
-39329>>>                End_Procedure
-39330>>>            End_Object
-39331>>>
-39331>>>            Object oPosicionesList is a cWebList
-39333>>>                Set Server to ojugadorposicion_DD
-39334>>>                Set piColumnSpan to 12
-39335>>>                Set piColumnIndex to 0
-39336>>>                Set pbDataAware to True
-39337>>>                Set pbFillHeight to True
-39338>>>                Set piMinHeight to 150
-39339>>>
-39339>>>                Object oPosicionNombreCol is a cWebColumn
-39341>>>                    Entry_Item posicion.Nombre
-39342>>>                    Set psCaption to "Posición"
-39343>>>                    Set piWidth to 100
-39344>>>                End_Object
-39345>>>            End_Object
-39346>>>
-39346>>>        End_Object 
-39347>>>        
-39347>>>    End_Object
-39348>>>
-39348>>>    Object oActionGroup is a cWebMenuGroup
-39350>>>
-39350>>>        Object oSaveBtn is a cWebMenuItem
-39352>>>            Set psCSSClass to "WebSaveMenuItem"
-39353>>>            Set psCaption to "Guardar"
-39354>>>
-39354>>>            Procedure OnClick
-39357>>>                Send Request_Save
-39358>>>            End_Procedure
-39359>>>
-39359>>>        End_Object 
-39360>>>
-39360>>>        Object oEditBtn is a cWebMenuItem
-39362>>>            Set psCSSClass to "WebEditMenuItem"
-39363>>>            Set psCaption to "Editar"
-39364>>>            Procedure OnClick
-39367>>>                Send ChangeEditMode True
-39368>>>                WebSet pbEnabled of oJugadorNombre to False
-39369>>>                WebSet pbEnabled of oJugadorApellido to False
-39370>>>                WebSet pbEnabled of oEquipoNombre to True
-39371>>>                Send SetActionButtons
-39372>>>            End_Procedure
-39373>>>        End_Object 
-39374>>>
-39374>>>        Object oDeleteBtn is a cWebMenuItem
-39376>>>            Set psCSSClass to "WebDeleteMenuItem"
-39377>>>            Set psCaption to "Borrar"
-39378>>>            Set peActionDisplay to adMenu
-39379>>>
-39379>>>            Procedure OnClick
-39382>>>                Send Request_Delete
-39383>>>            End_Procedure
-39384>>>
-39384>>>        End_Object 
-39385>>>
-39385>>>        Object oCancelChangesBtn is a cWebMenuItem
-39387>>>            Set psCSSClass to "WebIcon_Refresh"
-39388>>>            Set psCaption to "Eliminar Cambios"
-39389>>>            Set peActionDisplay to adMenu
-39390>>>            Procedure OnClick
-39393>>>                Send RefreshRecord
-39394>>>            End_Procedure
+39314>>>
+39314>>>            Object ojugador_PaisCombo is a cWebCombo
+39316>>>                Entry_Item jugador.Nacionalidad
+39317>>>                Set piColumnSpan to 6
+39318>>>                Set psLabel to "País"
+39319>>>                Set peLabelPosition to lpTop
+39320>>>                Set pbServerOnChange to True
+39321>>>                Set pbAddEmptyItem to False 
+39322>>>            
+39322>>>                Procedure OnChange String sNewValue String sOldValue
+39325>>>                   WebSet psValue of ojugador_NacionalidadAuto to sNewValue
+39326>>>                End_Procedure
+39327>>>            End_Object
+39328>>>            
+39328>>>            Object ojugador_NacionalidadAuto is a cWebForm
+39330>>>                Set piColumnSpan to 6
+39331>>>                Set piColumnIndex to 6
+39332>>>                Set psLabel to "Nacionalidad"
+39333>>>                Set peLabelPosition to lpTop
+39334>>>                Set pbEnabled to False
+39335>>>            End_Object
+39336>>>         
+39336>>>        End_Object
+39337>>>
+39337>>>        Object oGrpDeporte is a cWebGroup
+39339>>>            Set psCaption to "Vinculación Deportiva"
+39340>>>            Set piColumnCount to 12
+39341>>>            Set piColumnSpan to 12
+39342>>>            Set piColumnIndex to 0
+39343>>>
+39343>>>            Object oEquipoNombre is a cWebForm
+39345>>>                Entry_Item Equipo.Nombre
+39346>>>                Set piColumnSpan to 12
+39347>>>                Set piColumnIndex to 0
+39348>>>                Set peLabelPosition to lpTop
+39349>>>                Set psLabel to "Equipo Actual"
+39350>>>                Set pbPromptButton to True
+39351>>>
+39351>>>            WebRegisterPath ntNavigateForward oSelectEquipo
+39357>>>
+39357>>>        Procedure OnPrompt
+39360>>>            Send NavigatePath
+39361>>>        End_Procedure
+39362>>>        
+39362>>>            End_Object
+39363>>>            
+39363>>>        Object oBtnEditarPosiciones is a cWebButton
+39365>>>                Set piColumnSpan to 12
+39366>>>                Set piColumnIndex to 0
+39367>>>                Set psCaption to "Editar Posiciones"
+39368>>>                WebRegisterPath ntNavigateForward oSelectJugadorPosicion
+39374>>>                
+39374>>>                Procedure OnClick
+39377>>>                    Send NavigatePath
+39378>>>                End_Procedure
+39379>>>            End_Object
+39380>>>
+39380>>>            Object oPosicionesList is a cWebList
+39382>>>                Set Server to ojugadorposicion_DD
+39383>>>                Set piColumnSpan to 12
+39384>>>                Set piColumnIndex to 0
+39385>>>                Set pbDataAware to True
+39386>>>                Set pbFillHeight to True
+39387>>>                Set piMinHeight to 150
+39388>>>
+39388>>>                Object oPosicionNombreCol is a cWebColumn
+39390>>>                    Entry_Item posicion.Nombre
+39391>>>                    Set psCaption to "Posición"
+39392>>>                    Set piWidth to 100
+39393>>>                End_Object
+39394>>>            End_Object
 39395>>>
 39395>>>        End_Object 
 39396>>>        
-39396>>>        Object oCancelMenuItem is a cWebMenuItem
-39398>>>            Set psCaption to "Cancelar y Volver"
-39399>>>            Set psCSSClass to "WebCancelMenuItem"
-39400>>>        
-39400>>>            Procedure OnClick
-39403>>>                Send Request_Clear of ojugador_DD
-39404>>>                Send NavigateClose Self 
-39405>>>            End_Procedure
-39406>>>        End_Object
-39407>>>        
-39407>>>    End_Object 
+39396>>>    End_Object
+39397>>>
+39397>>>    Object oActionGroup is a cWebMenuGroup
+39399>>>
+39399>>>        Object oSaveBtn is a cWebMenuItem
+39401>>>            Set psCSSClass to "WebSaveMenuItem"
+39402>>>            Set psCaption to "Guardar"
+39403>>>
+39403>>>            Procedure OnClick
+39406>>>                Send Request_Save
+39407>>>            End_Procedure
 39408>>>
-39408>>>    Procedure SetActionButtons
-39411>>>        tWebNavigateData NavigateData
-39411>>>        tWebNavigateData NavigateData
-39411>>>        Boolean bHasRecord
-39411>>>        Handle hoDD
-39411>>>
-39411>>>        Get Server to hoDD
-39412>>>        Get GetNavigateData to NavigateData
-39413>>>        Get HasRecord of hoDD to bHasRecord
-39414>>>
-39414>>>        // let's hide all buttons and then Show the ones we want
-39414>>>        WebSet pbRender of oEditBtn to False
-39415>>>        WebSet pbRender of oSaveBtn to False
-39416>>>        WebSet pbRender of oCancelChangesBtn to False
-39417>>>        WebSet pbRender of oDeleteBtn to False
-39418>>>
-39418>>>        If (NavigateData.bReadOnly) Begin
-39420>>>            WebSet pbRender of oEditBtn to True
-39421>>>        End
-39421>>>>
-39421>>>        Else Begin
-39422>>>            WebSet pbRender of oSaveBtn to True
-39423>>>            WebSet pbRender of oCancelChangesBtn to True
-39424>>>            WebSet pbRender of oDeleteBtn to bHasRecord
-39425>>>        End
-39425>>>>
-39425>>>    End_Procedure
-39426>>>
-39426>>>    Procedure OnViewSaved Handle hoServer Boolean bChanged
-39429>>>        // Close after save
-39429>>>        Send NavigateClose Self
-39430>>>    End_Procedure
-39431>>>
-39431>>>    // this will close the view after a delete
-39431>>>    Procedure OnViewDeleted Handle hoDDO
-39434>>>        Send NavigateClose Self
-39435>>>    End_Procedure
-39436>>>
-39436>>>    Procedure OnNavigateForward tWebNavigateData NavigateData Handle hoInvokingView Handle hoInvokingObject
-39439>>>        Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
-39441>>>    
-39441>>>        If (HasRecord(Server(Self))) Begin
-39443>>>            WebSet psCaption to ("Jugador: " + Trim(Jugador.Nombre) + " " + Trim(Jugador.Apellido))
-39444>>>            Send SetHeaderCaption ("Jugador: " + Trim(Jugador.Nombre) + " " + Trim(Jugador.Apellido))
-39445>>>            Send SetBreadCrumbCaption (Trim(Jugador.Nombre) + " " + Trim(Jugador.Apellido))
-39446>>>            
-39446>>>            WebSet pbEnabled of oJugadorNombre to False 
-39447>>>            WebSet pbEnabled of oJugadorApellido to False 
-39448>>>            WebSet pbEnabled of oEquipoNombre to False 
-39449>>>            WebSet psValue of ojugador_NacionalidadAuto to (Trim(Jugador.Nacionalidad))
-39450>>>
-39450>>>        End
-39450>>>>
-39450>>>        Else Begin
-39451>>>            WebSet psCaption to "Nuevo Jugador"
-39452>>>            Send SetHeaderCaption "Nuevo Jugador"
-39453>>>            Send SetBreadCrumbCaption "Nuevo"
-39454>>>
-39454>>>            WebSet pbEnabled of oJugadorNombre to True
-39455>>>            WebSet pbEnabled of oJugadorApellido to True
-39456>>>            WebSet pbEnabled of oEquipoNombre to True
-39457>>>            WebSet psValue of ojugador_NacionalidadAuto to ""
-39458>>>
-39458>>>        End
-39458>>>>
-39458>>>    
-39458>>>        Send SetActionButtons
-39459>>>    End_Procedure
+39408>>>        End_Object 
+39409>>>
+39409>>>        Object oEditBtn is a cWebMenuItem
+39411>>>            Set psCSSClass to "WebEditMenuItem"
+39412>>>            Set psCaption to "Editar"
+39413>>>            Procedure OnClick
+39416>>>                Send ChangeEditMode True
+39417>>>                WebSet pbEnabled of oJugadorNombre to False
+39418>>>                WebSet pbEnabled of oJugadorApellido to False
+39419>>>                WebSet pbEnabled of oEquipoNombre to True
+39420>>>                Send SetActionButtons
+39421>>>            End_Procedure
+39422>>>        End_Object 
+39423>>>
+39423>>>        Object oDeleteBtn is a cWebMenuItem
+39425>>>            Set psCSSClass to "WebDeleteMenuItem"
+39426>>>            Set psCaption to "Borrar"
+39427>>>            Set peActionDisplay to adMenu
+39428>>>
+39428>>>            Procedure OnClick
+39431>>>                Send Request_Delete
+39432>>>            End_Procedure
+39433>>>
+39433>>>        End_Object 
+39434>>>
+39434>>>        Object oCancelChangesBtn is a cWebMenuItem
+39436>>>            Set psCSSClass to "WebIcon_Refresh"
+39437>>>            Set psCaption to "Eliminar Cambios"
+39438>>>            Set peActionDisplay to adMenu
+39439>>>            Procedure OnClick
+39442>>>                Send RefreshRecord
+39443>>>            End_Procedure
+39444>>>
+39444>>>        End_Object 
+39445>>>        
+39445>>>        Object oCancelMenuItem is a cWebMenuItem
+39447>>>            Set psCaption to "Cancelar y Volver"
+39448>>>            Set psCSSClass to "WebCancelMenuItem"
+39449>>>        
+39449>>>            Procedure OnClick
+39452>>>                Send Request_Clear of ojugador_DD
+39453>>>                Send NavigateClose Self 
+39454>>>            End_Procedure
+39455>>>        End_Object
+39456>>>        
+39456>>>    End_Object 
+39457>>>
+39457>>>    Procedure SetActionButtons
+39460>>>        tWebNavigateData NavigateData
+39460>>>        tWebNavigateData NavigateData
+39460>>>        Boolean bHasRecord
+39460>>>        Handle hoDD
 39460>>>
-39460>>>End_Object 
-39461>    Use SelectJugador.wo
-Including file: SelectJugador.wo    (C:\Users\Usuario\Documents\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugador.wo)
-39461>>>// C:\Users\Usuario\Documents\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugador.wo
-39461>>>// SelectJugador
-39461>>>//
-39461>>>
-39461>>>Use cWebView.pkg
-39461>>>Use cWebList.pkg
-39461>>>Use cWebMenuGroup.pkg
-39461>>>Use cWebMenuItem.pkg
-39461>>>Use cWebColumnButton.pkg
-39461>>>Use cWebColumn.pkg
-39461>>>Use ZoomJugador.wo
-39461>>>
-39461>>>Use cligaDataDictionary.dd
-39461>>>Use cequipoDataDictionary.dd
-39461>>>Use cjugadorDataDictionary.dd
-39461>>>
-39461>>>Object oSelectJugador is a cWebView
-39463>>>    Set psCaption to "Seleccionar Jugador"
-39464>>>    Set peWebViewStyle to wvsDrilldown
-39465>>>    Set peViewType to vtSelect
-39466>>>    Set piColumnCount to 12
-39467>>>    Set pbShowCaption to False
-39468>>>    Set piMaxWidth to 1024
-39469>>>
-39469>>>    Object oliga_DD is a cligaDataDictionary
-39471>>>    End_Object 
-39472>>>
-39472>>>    Object oequipo_DD is a cequipoDataDictionary
-39474>>>        Set DDO_Server to oliga_DD
-39475>>>    End_Object 
-39476>>>
-39476>>>    Object ojugador_DD is a cjugadorDataDictionary
-39478>>>        Set DDO_Server to oequipo_DD
-39479>>>    End_Object 
+39460>>>        Get Server to hoDD
+39461>>>        Get GetNavigateData to NavigateData
+39462>>>        Get HasRecord of hoDD to bHasRecord
+39463>>>
+39463>>>        // let's hide all buttons and then Show the ones we want
+39463>>>        WebSet pbRender of oEditBtn to False
+39464>>>        WebSet pbRender of oSaveBtn to False
+39465>>>        WebSet pbRender of oCancelChangesBtn to False
+39466>>>        WebSet pbRender of oDeleteBtn to False
+39467>>>
+39467>>>        If (NavigateData.bReadOnly) Begin
+39469>>>            WebSet pbRender of oEditBtn to True
+39470>>>        End
+39470>>>>
+39470>>>        Else Begin
+39471>>>            WebSet pbRender of oSaveBtn to True
+39472>>>            WebSet pbRender of oCancelChangesBtn to True
+39473>>>            WebSet pbRender of oDeleteBtn to bHasRecord
+39474>>>        End
+39474>>>>
+39474>>>    End_Procedure
+39475>>>
+39475>>>    Procedure OnViewSaved Handle hoServer Boolean bChanged
+39478>>>        // Close after save
+39478>>>        Send NavigateClose Self
+39479>>>    End_Procedure
 39480>>>
-39480>>>    Set Main_DD to ojugador_DD
-39481>>>    Set Server  to ojugador_DD
-39482>>>
-39482>>>
-39482>>>    Object oList is a cWebList
-39484>>>        Set piColumnSpan to 0
-39485>>>        Set psCSSClass to "MobileList"
-39486>>>        Set pbServerOnRowClick to True
-39487>>>        Set pbFillHeight to True
-39488>>>        Set pbShowHeader to True
-39489>>>        Set piSortColumn to 0
-39490>>>        
-39490>>>        Procedure OnRowClick String sRowID
-39493>>>            Send NavigateForward of oZoomJugador Self
-39494>>>        End_Procedure
-39495>>>
-39495>>>        Object ojugadorNombre is a cWebColumn
-39497>>>            Entry_Item jugador.Nombre
-39498>>>            Set psCaption to "Nombre"
-39499>>>            Set piWidth to 600
-39500>>>        End_Object 
-39501>>>
-39501>>>        Object ojugadorApellido is a cWebColumn
-39503>>>            Entry_Item jugador.Apellido
-39504>>>            Set psCaption to "Apellido"
-39505>>>            Set piWidth to 600
-39506>>>        End_Object 
+39480>>>    // this will close the view after a delete
+39480>>>    Procedure OnViewDeleted Handle hoDDO
+39483>>>        Send NavigateClose Self
+39484>>>    End_Procedure
+39485>>>
+39485>>>    Procedure OnNavigateForward tWebNavigateData NavigateData Handle hoInvokingView Handle hoInvokingObject
+39488>>>        Forward Send OnNavigateForward NavigateData hoInvokingView hoInvokingObject
+39490>>>    
+39490>>>        If (HasRecord(Server(Self))) Begin
+39492>>>            WebSet psCaption to ("Jugador: " + Trim(Jugador.Nombre) + " " + Trim(Jugador.Apellido))
+39493>>>            Send SetHeaderCaption ("Jugador: " + Trim(Jugador.Nombre) + " " + Trim(Jugador.Apellido))
+39494>>>            Send SetBreadCrumbCaption (Trim(Jugador.Nombre) + " " + Trim(Jugador.Apellido))
+39495>>>            
+39495>>>            WebSet pbEnabled of oJugadorNombre to False 
+39496>>>            WebSet pbEnabled of oJugadorApellido to False 
+39497>>>            WebSet pbEnabled of oEquipoNombre to False 
+39498>>>            WebSet psValue of ojugador_NacionalidadAuto to (Trim(Jugador.Nacionalidad))
+39499>>>
+39499>>>        End
+39499>>>>
+39499>>>        Else Begin
+39500>>>            WebSet psCaption to "Nuevo Jugador"
+39501>>>            Send SetHeaderCaption "Nuevo Jugador"
+39502>>>            Send SetBreadCrumbCaption "Nuevo"
+39503>>>
+39503>>>            WebSet pbEnabled of oJugadorNombre to True
+39504>>>            WebSet pbEnabled of oJugadorApellido to True
+39505>>>            WebSet pbEnabled of oEquipoNombre to True
+39506>>>            WebSet psValue of ojugador_NacionalidadAuto to ""
 39507>>>
-39507>>>        Object ojugadorNacionalidad is a cWebColumn
-39509>>>            Entry_Item jugador.Nacionalidad
-39510>>>            Set psCaption to "Nacionalidad"
-39511>>>            Set piWidth to 500
-39512>>>        End_Object 
-39513>>>        
-39513>>>  
-39513>>>        Object oDetailButton is a cWebColumnButton
-39515>>>            Set psCaption to "btn"
-39516>>>            Set piWidth to 45
-39517>>>            Set pbSortable to False
-39518>>>            Set pbFixedWidth to True
-39519>>>            Set pbResizable to False
-39520>>>
-39520>>>            WebRegisterPath ntNavigateForward oZoomJugador
-39526>>>
-39526>>>      
-39526>>>            Procedure OnDefineButtons
-39529>>>                Send AddButton "btnInfo" "" "WebIcon_Info" "WebBtn_Flat"
-39530>>>            End_Procedure
+39507>>>        End
+39507>>>>
+39507>>>    
+39507>>>        Send SetActionButtons
+39508>>>    End_Procedure
+39509>>>
+39509>>>End_Object 
+39510>    Use SelectJugador.wo
+Including file: SelectJugador.wo    (C:\Users\Usuario\Documents\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugador.wo)
+39510>>>// C:\Users\Usuario\Documents\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugador.wo
+39510>>>// SelectJugador
+39510>>>//
+39510>>>
+39510>>>Use cWebView.pkg
+39510>>>Use cWebList.pkg
+39510>>>Use cWebMenuGroup.pkg
+39510>>>Use cWebMenuItem.pkg
+39510>>>Use cWebColumnButton.pkg
+39510>>>Use cWebColumn.pkg
+39510>>>Use ZoomJugador.wo
+39510>>>
+39510>>>Use cligaDataDictionary.dd
+39510>>>Use cequipoDataDictionary.dd
+39510>>>Use cjugadorDataDictionary.dd
+39510>>>
+39510>>>Object oSelectJugador is a cWebView
+39512>>>    Set psCaption to "Seleccionar Jugador"
+39513>>>    Set peWebViewStyle to wvsDrilldown
+39514>>>    Set peViewType to vtSelect
+39515>>>    Set piColumnCount to 12
+39516>>>    Set pbShowCaption to False
+39517>>>    Set piMaxWidth to 1024
+39518>>>
+39518>>>    Object oliga_DD is a cligaDataDictionary
+39520>>>    End_Object 
+39521>>>
+39521>>>    Object oequipo_DD is a cequipoDataDictionary
+39523>>>        Set DDO_Server to oliga_DD
+39524>>>    End_Object 
+39525>>>
+39525>>>    Object ojugador_DD is a cjugadorDataDictionary
+39527>>>        Set DDO_Server to oequipo_DD
+39528>>>    End_Object 
+39529>>>
+39529>>>    Set Main_DD to ojugador_DD
+39530>>>    Set Server  to ojugador_DD
 39531>>>
-39531>>>            Procedure OnRowButtonClick String sButtonId String sRowId
-39534>>>                If (sButtonId = "btnInfo") Begin
-39536>>>                    Send NavigateForward of oZoomJugador Self
-39537>>>                End
-39537>>>>
-39537>>>            End_Procedure
-39538>>>
-39538>>>            Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
-39541>>>                Move True to NavigateData.bReadOnly
-39542>>>            End_Procedure
-39543>>>        End_Object
+39531>>>
+39531>>>    Object oList is a cWebList
+39533>>>        Set piColumnSpan to 0
+39534>>>        Set psCSSClass to "MobileList"
+39535>>>        Set pbServerOnRowClick to True
+39536>>>        Set pbFillHeight to True
+39537>>>        Set pbShowHeader to True
+39538>>>        Set piSortColumn to 0
+39539>>>        
+39539>>>        Procedure OnRowClick String sRowID
+39542>>>            Send NavigateForward of oZoomJugador Self
+39543>>>        End_Procedure
 39544>>>
-39544>>>        WebRegisterPath ntNavigateForward oZoomJugador
+39544>>>        Object ojugadorNombre is a cWebColumn
+39546>>>            Entry_Item jugador.Nombre
+39547>>>            Set psCaption to "Nombre"
+39548>>>            Set piWidth to 600
+39549>>>        End_Object 
 39550>>>
-39550>>>        Procedure OnRowClick String sRowId
-39553>>>            tWebNavigateData NavigateData
-39553>>>            tWebNavigateData NavigateData
-39553>>>            Get GetNavigateData to NavigateData
-39554>>>
-39554>>>            Case Begin
-39554>>>                Case (NavigateData.eNavigateType = nfFromParent)
-39556>>>                    Send NavigateForward of oZoomJugador Self
-39557>>>                    Case Break
-39558>>>
-39558>>>                Case (NavigateData.eNavigateType = nfFromChild)
-39561>>>                    Send NavigateClose Self
-39562>>>                    Case Break
-39563>>>
-39563>>>                Case (NavigateData.eNavigateType = nfFromMain)
-39566>>>                    Send NavigateClose Self
-39567>>>                    Case Break
-39568>>>
-39568>>>                Case Else // must be nfUndefined
-39568>>>                    Send NavigateForward of oZoomJugador Self
+39550>>>        Object ojugadorApellido is a cWebColumn
+39552>>>            Entry_Item jugador.Apellido
+39553>>>            Set psCaption to "Apellido"
+39554>>>            Set piWidth to 600
+39555>>>        End_Object 
+39556>>>
+39556>>>        Object ojugadorNacionalidad is a cWebColumn
+39558>>>            Entry_Item jugador.Nacionalidad
+39559>>>            Set psCaption to "Nacionalidad"
+39560>>>            Set piWidth to 500
+39561>>>        End_Object 
+39562>>>        
+39562>>>  
+39562>>>        Object oDetailButton is a cWebColumnButton
+39564>>>            Set psCaption to "btn"
+39565>>>            Set piWidth to 45
+39566>>>            Set pbSortable to False
+39567>>>            Set pbFixedWidth to True
+39568>>>            Set pbResizable to False
 39569>>>
-39569>>>            Case End
-39569>>>        End_Procedure
-39570>>>
-39570>>>        Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
-39573>>>            Move True to NavigateData.bReadOnly
-39574>>>        End_Procedure
+39569>>>            WebRegisterPath ntNavigateForward oZoomJugador
 39575>>>
-39575>>>    End_Object 
-39576>>>
-39576>>>    Object oActionGroup is a cWebMenuGroup
-39578>>>
-39578>>>        Object oSearch is a cWebMenuItem
-39580>>>            Set psCSSClass to "WebPromptMenuItem"
-39581>>>            Set psCaption to "Buscar"
-39582>>>
-39582>>>            Procedure OnClick
-39585>>>                Send Search of oList
+39575>>>      
+39575>>>            Procedure OnDefineButtons
+39578>>>                Send AddButton "btnInfo" "" "WebIcon_Info" "WebBtn_Flat"
+39579>>>            End_Procedure
+39580>>>
+39580>>>            Procedure OnRowButtonClick String sButtonId String sRowId
+39583>>>                If (sButtonId = "btnInfo") Begin
+39585>>>                    Send NavigateForward of oZoomJugador Self
+39586>>>                End
+39586>>>>
 39586>>>            End_Procedure
 39587>>>
-39587>>>        End_Object 
-39588>>>
-39588>>>        Object oNewButton is a cWebMenuItem
-39590>>>            Set psCSSClass to "WebClearMenuItem"
-39591>>>            Set psCaption to "Nuevo"
-39592>>>
-39592>>>            WebRegisterPath ntNavigateForward oZoomJugador
-39598>>>
-39598>>>            Procedure OnClick
-39601>>>                Send NavigatePath
-39602>>>            End_Procedure
+39587>>>            Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
+39590>>>                Move True to NavigateData.bReadOnly
+39591>>>            End_Procedure
+39592>>>        End_Object
+39593>>>
+39593>>>        WebRegisterPath ntNavigateForward oZoomJugador
+39599>>>
+39599>>>        Procedure OnRowClick String sRowId
+39602>>>            tWebNavigateData NavigateData
+39602>>>            tWebNavigateData NavigateData
+39602>>>            Get GetNavigateData to NavigateData
 39603>>>
-39603>>>            Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
-39606>>>                Move True to NavigateData.bNewRecord
-39607>>>            End_Procedure
-39608>>>
-39608>>>        End_Object 
-39609>>>    End_Object 
-39610>>>
-39610>>>    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
-39613>>>        WebSet pbRender of oNewButton to True
-39614>>>        // Mantenemos visible la columna btn siempre para que no desaparezca
-39614>>>        WebSet pbRender of oDetailButton to True
-39615>>>    End_Procedure
-39616>>>
-39616>>>End_Object
-39617>    Use SelectJugadorPosicion.wo
-39617>    Set phoDefaultView to oDashboard
-39618>
-39618>End_Object
-39619>
-39619>Send StartWebApp of oWebApp
-39620>
+39603>>>            Case Begin
+39603>>>                Case (NavigateData.eNavigateType = nfFromParent)
+39605>>>                    Send NavigateForward of oZoomJugador Self
+39606>>>                    Case Break
+39607>>>
+39607>>>                Case (NavigateData.eNavigateType = nfFromChild)
+39610>>>                    Send NavigateClose Self
+39611>>>                    Case Break
+39612>>>
+39612>>>                Case (NavigateData.eNavigateType = nfFromMain)
+39615>>>                    Send NavigateClose Self
+39616>>>                    Case Break
+39617>>>
+39617>>>                Case Else // must be nfUndefined
+39617>>>                    Send NavigateForward of oZoomJugador Self
+39618>>>
+39618>>>            Case End
+39618>>>        End_Procedure
+39619>>>
+39619>>>        Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
+39622>>>            Move True to NavigateData.bReadOnly
+39623>>>        End_Procedure
+39624>>>
+39624>>>    End_Object 
+39625>>>
+39625>>>    Object oActionGroup is a cWebMenuGroup
+39627>>>
+39627>>>        Object oSearch is a cWebMenuItem
+39629>>>            Set psCSSClass to "WebPromptMenuItem"
+39630>>>            Set psCaption to "Buscar"
+39631>>>
+39631>>>            Procedure OnClick
+39634>>>                Send Search of oList
+39635>>>            End_Procedure
+39636>>>
+39636>>>        End_Object 
+39637>>>
+39637>>>        Object oNewButton is a cWebMenuItem
+39639>>>            Set psCSSClass to "WebClearMenuItem"
+39640>>>            Set psCaption to "Nuevo"
+39641>>>
+39641>>>            WebRegisterPath ntNavigateForward oZoomJugador
+39647>>>
+39647>>>            Procedure OnClick
+39650>>>                Send NavigatePath
+39651>>>            End_Procedure
+39652>>>
+39652>>>            Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
+39655>>>                Move True to NavigateData.bNewRecord
+39656>>>            End_Procedure
+39657>>>
+39657>>>        End_Object 
+39658>>>    End_Object 
+39659>>>
+39659>>>    Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+39662>>>        WebSet pbRender of oNewButton to True
+39663>>>        // Mantenemos visible la columna btn siempre para que no desaparezca
+39663>>>        WebSet pbRender of oDetailButton to True
+39664>>>    End_Procedure
+39665>>>
+39665>>>End_Object
+39666>    Use SelectJugadorPosicion.wo
+39666>    Set phoDefaultView to oDashboard
+39667>
+39667>End_Object
+39668>
+39668>Send StartWebApp of oWebApp
+39669>
 Summary
-Memory Available: 41019924480
+Memory Available: 40314548224
 Total Warnings : 0
 Total Errors   : 0
-Total Symbols  : 25763
+Total Symbols  : 25780
 Total Resources: 0
-Total Commands : 39619
+Total Commands : 39668
 Total Windows  : 0
 Total Pages    : 0
-Static Data    : 494387
-Message area   : 269168
-Total Blocks   : 17585
+Static Data    : 494999
+Message area   : 269451
+Total Blocks   : 17603
