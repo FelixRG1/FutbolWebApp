@@ -49,7 +49,7 @@ Object oSelectJugadorPosicion is a cWebView
     // Métodos reutilizables para Añadir y Quitar
     Procedure AnadirPosicionActual
         Integer iJugadorID iPosicionID
-        Boolean bHasJugador bHasPosicion
+        Boolean bHasJugador bHasPosicion bFound
 
         Get HasRecord of ojugador_DD to bHasJugador
         Get HasRecord of oposicionLibre_DD to bHasPosicion
@@ -62,8 +62,9 @@ Object oSelectJugadorPosicion is a cWebView
             Move iJugadorID to jugadorposicion.JugadorID
             Move iPosicionID to jugadorposicion.PosicionID
             Find Eq jugadorposicion by Index.2
+            Move (Found) to bFound
 
-            If (not(Found)) Begin
+            If (not(bFound)) Begin
                 Send Clear of ojugadorposicion_DD
                 
                 Clear posicion 
@@ -158,6 +159,7 @@ Object oSelectJugadorPosicion is a cWebView
             Handle hoJsonDragData hoData
             String sRowId
             RowID riRecord
+            Boolean bFound
 
             If (hoDragSource = hoDropTarget) Procedure_Return
 
@@ -176,15 +178,21 @@ Object oSelectJugadorPosicion is a cWebView
             // De Izquierda a Derecha -> Añadir
             If (hoDragSource = (oTodasPosicionesList(Self)) and hoDropTarget = (oList(Self))) Begin
                 Move (DeserializeRowId(sRowId)) to riRecord
-                Send FindByRowId of oposicionLibre_DD posicion.File_Number riRecord
-                If (Found) Send AnadirPosicionActual
+                If (not(IsNullRowId(riRecord))) Begin
+                    Send FindByRowId of oposicionLibre_DD posicion.File_Number riRecord
+                    Move (Found) to bFound
+                    If (bFound) Send AnadirPosicionActual
+                End
             End
 
             // De Derecha a Izquierda -> Quitar
             If (hoDragSource = (oList(Self)) and hoDropTarget = (oTodasPosicionesList(Self))) Begin
                 Move (DeserializeRowId(sRowId)) to riRecord
-                Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riRecord
-                If (Found) Send QuitarPosicionActual
+                If (not(IsNullRowId(riRecord))) Begin
+                    Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riRecord
+                    Move (Found) to bFound
+                    If (bFound) Send QuitarPosicionActual
+                End
             End
         End_Procedure
     End_Object
