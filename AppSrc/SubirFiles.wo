@@ -1,0 +1,147 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebGroup.pkg
+Use cWebLabel.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropHelper.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+    Set psCaption to "Subir Documentos PDF"
+    Set peWebViewStyle to wvsDrilldown
+    Set piColumnCount to 12
+    Set piMaxWidth to 1024
+
+    // Función ObtainPath: sustituye 'Data' por la carpeta destino ('blanco' o 'negro')
+    Function ObtainPath String sDir Returns String
+        String sPath
+        String[] saFolders
+
+        Get psDataPath of (phoWorkspace(ghoApplication)) to sPath
+        // Quitamos la barra final si existe para evitar un elemento vacío en el array
+        If (Right(sPath, 1) = "\") Move (Left(sPath, Length(sPath) - 1)) to sPath
+
+        Move (StrSplitToArray(sPath, "\")) to saFolders
+        Move sDir to saFolders[SizeOfArray(saFolders) - 1]
+        Move (StrJoinFromArray(saFolders, "\")) to sPath
+
+        Function_Return sPath
+    End_Function
+
+    // Registro de carpetas permitidas al construir la vista
+    Procedure End_Construct_Object
+        String sPathBlanco sPathNegro
+        Boolean bExiste
+        Forward Send End_Construct_Object
+
+        Get ObtainPath "blanco" to sPathBlanco
+        Get ObtainPath "negro" to sPathNegro
+
+        // Solo crea la carpeta si NO existe todavía (evita Error 4358)
+        File_Exist sPathBlanco bExiste
+        If (not(bExiste)) Make_Directory sPathBlanco
+
+        File_Exist sPathNegro bExiste
+        If (not(bExiste)) Make_Directory sPathNegro
+
+        // Autoriza ambas carpetas en el WebResourceManager
+        Send RegisterUploadFolder of ghoWebResourceManager sPathBlanco
+        Send RegisterUploadFolder of ghoWebResourceManager sPathNegro
+    End_Procedure
+
+    // Validación de extensión .pdf, duplicados (File_Exist) y ruta final
+    Function ValidarYRutaFinal String sDir String sFileName Returns String
+        String sFolder sFullPath
+        Boolean bExists
+
+        If (Lowercase(Right(Trim(sFileName), 4)) <> ".pdf") Begin
+            Send ShowInfoBox "Solo se permiten archivos PDF (.pdf)." "Formato no válido"
+            Function_Return ""
+        End
+
+        Get ObtainPath sDir to sFolder
+        Move (sFolder + "\" + Trim(sFileName)) to sFullPath
+
+        File_Exist sFullPath bExists
+        If (bExists) Begin
+            Send ShowInfoBox ("El archivo '" + Trim(sFileName) + "' ya existe en " + sDir + ".") "Archivo duplicado"
+            Function_Return ""
+        End
+
+        Function_Return sFullPath
+    End_Function
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+
+        // 1. Botón de subida tradicional (guarda en 'blanco')
+        Object oBtnSubirBlanco is a cWebFileUploadButton
+            Set piColumnSpan to 4
+            Set piColumnIndex to 0
+            Set psCaption to "Subir PDF a Blanco"
+
+            Function OnFileUpload String sFileName Integer iBytes String sMime Returns String
+                String sDestino
+                Get ValidarYRutaFinal "blanco" sFileName to sDestino
+                Function_Return sDestino
+            End_Function
+
+            Procedure OnUploadFinished
+                Send ShowInfoBox "PDF subido correctamente a Blanco." "Subida completada"
+            End_Procedure
+        End_Object
+
+        // 2. Grupo destino 'blanco'
+        Object oBlancoGrp is a cWebGroup
+            Set piColumnSpan to 6
+            Set piColumnIndex to 0
+            Set piColumnCount to 1
+            Set psCaption to "Zona Blanco"
+            Set piMinHeight to 180
+
+            Object oBlancoLbl is a cWebLabel
+                Set piColumnSpan to 1
+                Set psCaption to "Arrastra aquí tus archivos PDF para guardarlos en blanco"
+            End_Object
+        End_Object
+
+        // 3. Grupo destino 'negro'
+        Object oNegroGrp is a cWebGroup
+            Set piColumnSpan to 6
+            Set piColumnIndex to 6
+            Set piColumnCount to 1
+            Set psCaption to "Zona Negro"
+            Set piMinHeight to 180
+
+            Object oNegroLbl is a cWebLabel
+                Set piColumnSpan to 1
+                Set psCaption to "Arrastra aquí tus archivos PDF para guardarlos en negro"
+            End_Object
+        End_Object
+
+        // 4. Helper único con firma completa de 6 parámetros en OnFileDrop
+        Object oFileDropHelper is a cWebDragDropFileHelper
+            Send RegisterDropTarget oBlancoGrp C_WebDropOnControl
+            Send RegisterDropTarget oNegroGrp C_WebDropOnControl
+
+            Function OnFileDrop String sFileName Integer iBytes String sMime Handle hoDropTarget Integer eDropPosition Returns String
+                String sDestino
+
+                If (hoDropTarget = oBlancoGrp) Begin
+                    Get ValidarYRutaFinal "blanco" sFileName to sDestino
+                End
+                Else If (hoDropTarget = oNegroGrp) Begin
+                    Get ValidarYRutaFinal "negro" sFileName to sDestino
+                End
+
+                Function_Return sDestino
+            End_Function
+
+            Procedure OnUploadFinished
+                Send ShowInfoBox "PDF arrastrado y guardado correctamente." "Subida completada"
+            End_Procedure
+        End_Object
+
+    End_Object
+
+End_Object
