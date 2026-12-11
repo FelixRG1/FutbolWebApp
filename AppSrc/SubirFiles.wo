@@ -12,13 +12,16 @@ Object oSubirFiles is a cWebView
     Set piColumnCount to 12
     Set piMaxWidth to 1024
 
+    // Propiedad de sesión web para llevar la cuenta real de archivos guardados
+    { WebProperty=Client }
+    Property Integer piTotalSubidos 0
+
     // Función ObtainPath: sustituye 'Data' por la carpeta destino ('blanco' o 'negro')
     Function ObtainPath String sDir Returns String
         String sPath
         String[] saFolders
 
         Get psDataPath of (phoWorkspace(ghoApplication)) to sPath
-        // Quitamos la barra final si existe para evitar un elemento vacío en el array
         If (Right(sPath, 1) = "\") Move (Left(sPath, Length(sPath) - 1)) to sPath
 
         Move (StrSplitToArray(sPath, "\")) to saFolders
@@ -37,35 +40,55 @@ Object oSubirFiles is a cWebView
         Get ObtainPath "blanco" to sPathBlanco
         Get ObtainPath "negro" to sPathNegro
 
-        // Solo crea la carpeta si NO existe todavía (evita Error 4358)
         File_Exist sPathBlanco bExiste
         If (not(bExiste)) Make_Directory sPathBlanco
 
         File_Exist sPathNegro bExiste
         If (not(bExiste)) Make_Directory sPathNegro
 
-        // Autoriza ambas carpetas en el WebResourceManager
         Send RegisterUploadFolder of ghoWebResourceManager sPathBlanco
         Send RegisterUploadFolder of ghoWebResourceManager sPathNegro
     End_Procedure
 
-    // Validación de extensión .pdf, duplicados (File_Exist) y ruta final
-    Function ValidarYRutaFinal String sDir String sFileName Returns String
+    // Procedimiento común para incrementar y pintar el contador solo cuando se guarda
+    Procedure IncrementarContador
+        Integer iTotal
+        WebGet piTotalSubidos to iTotal
+        Increment iTotal
+        WebSet piTotalSubidos to iTotal
+        WebSet psCaption of oContadorLbl to ("Archivos PDF subidos con éxito: " + String(iTotal))
+    End_Procedure
+
+    // Validación completa: Tamaño (5 MB), Extensión (.pdf), MIME (application/pdf) y Sobrescritura
+    Function ValidarYRutaFinal String sDir String sFileName Integer iBytes String sMime Returns String
         String sFolder sFullPath
         Boolean bExists
+        Integer iResp iMaxBytes
 
-        If (Lowercase(Right(Trim(sFileName), 4)) <> ".pdf") Begin
-            Send ShowInfoBox "Solo se permiten archivos PDF (.pdf)." "Formato no válido"
+        // 1. Límite de tamaño: 5 MB (5 * 1024 * 1024 bytes)
+        Move (5 * 1024 * 1024) to iMaxBytes
+        If (iBytes > iMaxBytes) Begin
+            Send ShowInfoBox "El archivo supera el tamaño máximo permitido de 5 MB." "Archivo demasiado grande"
+            Function_Return ""
+        End
+
+        // 2. Validación estricta de extensión .pdf y tipo MIME application/pdf
+        If (Lowercase(Right(Trim(sFileName), 4)) <> ".pdf" or Lowercase(Trim(sMime)) <> "application/pdf") Begin
+            Send ShowInfoBox "Solo se permiten documentos PDF auténticos (.pdf / application/pdf)." "Formato no válido"
             Function_Return ""
         End
 
         Get ObtainPath sDir to sFolder
         Move (sFolder + "\" + Trim(sFileName)) to sFullPath
 
+        // 3. Si el archivo ya existe, preguntar si se desea sobrescribir
         File_Exist sFullPath bExists
         If (bExists) Begin
-            Send ShowInfoBox ("El archivo '" + Trim(sFileName) + "' ya existe en " + sDir + ".") "Archivo duplicado"
-            Function_Return ""
+            Get YesNo_Box ("El archivo '" + Trim(sFileName) + "' ya existe en " + sDir + ". ¿Deseas sobrescribirlo?") "Confirmar sobrescritura" to iResp
+            If (iResp <> MBR_Yes) Begin
+                Function_Return ""
+            End
+            EraseFile sFullPath
         End
 
         Function_Return sFullPath
@@ -74,24 +97,51 @@ Object oSubirFiles is a cWebView
     Object oWebMainPanel is a cWebPanel
         Set piColumnCount to 12
 
-        // 1. Botón de subida tradicional (guarda en 'blanco')
+        // 1A. Botón de subida centrado sobre Zona Blanco (columnas 1 a 4)
         Object oBtnSubirBlanco is a cWebFileUploadButton
             Set piColumnSpan to 4
-            Set piColumnIndex to 0
+            Set piColumnIndex to 1
             Set psCaption to "Subir PDF a Blanco"
 
             Function OnFileUpload String sFileName Integer iBytes String sMime Returns String
                 String sDestino
-                Get ValidarYRutaFinal "blanco" sFileName to sDestino
+                Get ValidarYRutaFinal "blanco" sFileName iBytes sMime to sDestino
                 Function_Return sDestino
             End_Function
 
             Procedure OnUploadFinished
+                Send IncrementarContador
                 Send ShowInfoBox "PDF subido correctamente a Blanco." "Subida completada"
             End_Procedure
         End_Object
 
-        // 2. Grupo destino 'blanco'
+        // 1B. Nuevo botón de subida centrado sobre Zona Negro (columnas 7 a 10)
+        Object oBtnSubirNegro is a cWebFileUploadButton
+            Set piColumnSpan to 4
+            Set piColumnIndex to 7
+            Set psCaption to "Subir PDF a Negro"
+
+            Function OnFileUpload String sFileName Integer iBytes String sMime Returns String
+                String sDestino
+                Get ValidarYRutaFinal "negro" sFileName iBytes sMime to sDestino
+                Function_Return sDestino
+            End_Function
+
+            Procedure OnUploadFinished
+                Send IncrementarContador
+                Send ShowInfoBox "PDF subido correctamente a Negro." "Subida completada"
+            End_Procedure
+        End_Object
+
+        // 2. Contador centrado en el medio debajo de los dos botones
+        Object oContadorLbl is a cWebLabel
+            Set piColumnSpan to 12
+            Set piColumnIndex to 0
+            Set peAlign to alignCenter
+            Set psCaption to "Archivos PDF subidos con éxito: 0"
+        End_Object
+
+        // 3. Grupo destino 'blanco' (columnas 0 a 5)
         Object oBlancoGrp is a cWebGroup
             Set piColumnSpan to 6
             Set piColumnIndex to 0
@@ -101,11 +151,11 @@ Object oSubirFiles is a cWebView
 
             Object oBlancoLbl is a cWebLabel
                 Set piColumnSpan to 1
-                Set psCaption to "Arrastra aquí tus archivos PDF para guardarlos en blanco"
+                Set psCaption to "Arrastra aquí tus archivos PDF (máx. 5 MB) para guardarlos en blanco"
             End_Object
         End_Object
 
-        // 3. Grupo destino 'negro'
+        // 4. Grupo destino 'negro' (columnas 6 a 11)
         Object oNegroGrp is a cWebGroup
             Set piColumnSpan to 6
             Set piColumnIndex to 6
@@ -115,11 +165,11 @@ Object oSubirFiles is a cWebView
 
             Object oNegroLbl is a cWebLabel
                 Set piColumnSpan to 1
-                Set psCaption to "Arrastra aquí tus archivos PDF para guardarlos en negro"
+                Set psCaption to "Arrastra aquí tus archivos PDF (máx. 5 MB) para guardarlos en negro"
             End_Object
         End_Object
 
-        // 4. Helper único con firma completa de 6 parámetros en OnFileDrop
+        // 5. Helper único con firma completa de 6 parámetros en OnFileDrop
         Object oFileDropHelper is a cWebDragDropFileHelper
             Send RegisterDropTarget oBlancoGrp C_WebDropOnControl
             Send RegisterDropTarget oNegroGrp C_WebDropOnControl
@@ -128,16 +178,17 @@ Object oSubirFiles is a cWebView
                 String sDestino
 
                 If (hoDropTarget = oBlancoGrp) Begin
-                    Get ValidarYRutaFinal "blanco" sFileName to sDestino
+                    Get ValidarYRutaFinal "blanco" sFileName iBytes sMime to sDestino
                 End
                 Else If (hoDropTarget = oNegroGrp) Begin
-                    Get ValidarYRutaFinal "negro" sFileName to sDestino
+                    Get ValidarYRutaFinal "negro" sFileName iBytes sMime to sDestino
                 End
 
                 Function_Return sDestino
             End_Function
 
             Procedure OnUploadFinished
+                Send IncrementarContador
                 Send ShowInfoBox "PDF arrastrado y guardado correctamente." "Subida completada"
             End_Procedure
         End_Object
